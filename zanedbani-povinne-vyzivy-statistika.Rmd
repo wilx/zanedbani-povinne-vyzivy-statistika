@@ -24,7 +24,7 @@ mainfont: TeX Gyre Schola
 csl: iso690-author-date-cs.csl
 bibliography: citace.yaml
 nocite: |
-  @PCR2008-2015, @CSU-Kriminalita2023, @MPSV-Ukazatele2013,
+  @CSU-Kriminalita2023, @MPSV-Ukazatele2013,
   @CSU-ISC, @CSU-ISC2019, @CSU-ISC2020, @CSU-ISC2021, @CSU-ISC2022,
   @CSU-ISC2023, @CSU-ISC2024
 ---
@@ -93,10 +93,18 @@ Zdrojová data a Rmarkdown dokument generující tento dokument jsou dostupná v
 v tabulce 2 [@Maresova2000]. Od roku 2000 používám celostátní policejní
 přehledy za leden až prosinec, řádek 772 takticko-statistické klasifikace
 (TSK) [@PCRArchiv]. Sloupci „Zjištěno“ ve starších výkazech odpovídá
-„Registrováno“ v novějších. „Objasněno celkem“ zahrnuje i případy zahájené
-v předchozích letech [@PCR2016-2025]. Počty za roky 2015–2025 uvádí
+„Registrováno“ v novějších. Počty registrací za roky 2015–2025 uvádí
 také ČSÚ v tabulce 7.7, řádku „ČR, celkem“ [@CSU-Kriminalita2025].
 Značka NA v tabulkách znamená, že údaj chybí.
+
+**Objasněné skutky.** Od roku 2000 lze rozlišit skutky objasněné v roce
+registrace a skutky objasněné dodatečně, u nichž bylo trestní řízení
+zahájeno v některém z předchozích let. Oba počty sčítám za kalendářní
+rok objasnění. Ve výkazech za roky 2000–2015 používám sloupce „Objasněno
+– Počet“ a „Dodatečně“ [@PCRArchiv; @PCR2008-2015]. Od roku 2016 je
+součet uveden přímo ve sloupci „Objasněno celkem“ na listu „Česká
+republika“ [@PCR2016-2025]. Pro roky 1994–1999 tabulka 2 uvádí počty
+stíhaných osob, ale počty objasněných skutků v ní chybějí [@Maresova2000].
 
 **Evidence úřadů práce.** Z ročenek MPSV přebírám celostátní roční průměr
 počtu uchazečů (tabulka 3.1) a roční počet nově hlášených uchazečů
@@ -163,6 +171,8 @@ zpv.level <- 0.99
 ```{r tab-dat, echo=FALSE}
 tblColNames <- c(
     rok = "rok", zjistenych = "zjištěno", stihanych = "stíháno\nosob",
+    objasnenoCelkem = "objasněno\ncelkem",
+    objasnenoDodatecne = "z toho\ndodatečně",
     zeny = "z toho\nženy", paragraf = "paragraf",
     nezamPctMPSV = "nezaměstnanost\nv % (MPSV)",
     pocEvid = "počet evidovaných\nuchazečů\n(průměr, MPSV)",
@@ -200,6 +210,17 @@ DF.ext <- DF.ext[completePairs, ]
 DF.ext$isc2015dt <- pracma::detrend(DF.ext$isc2015)[,1]
 DF.ext$isc2015rdelta <- c(-diff(DF.ext$isc2015, lag=1, differences = 1), 0)
 
+# Objasněné skutky porovnáváme jen v letech s oběma složkami výkazu.
+sloupceObj <- c("objasneno", "objasnenoDodatecne", "objasnenoCelkem")
+stopifnot(all(complete.cases(DF[sloupceObj]) == (DF$rok >= 2000)),
+          all(is.na(DF[DF$rok < 2000, sloupceObj])))
+spolecne <- subset(DF.ext, !is.na(objasnenoCelkem))
+spolecne <- spolecne[order(spolecne$rok), ]
+stopifnot(identical(spolecne$rok, 2000:max(DF$rok)),
+          all(spolecne[sloupceObj] >= 0),
+          all(spolecne$objasneno <= spolecne$zjistenych),
+          all(spolecne$objasnenoCelkem == spolecne$objasneno + spolecne$objasnenoDodatecne))
+
 DF.ext <- DF.ext[, colSums(is.na(DF.ext)) == 0]
 
 znarozeni.ccf <- ccf(DF.ext$znarozeni, DF.ext$zjistenych, plot=FALSE)
@@ -225,7 +246,8 @@ printPrepDataTable <- function(DF) {
 }
 
 # Každá část tabulky má vlastní sloupec s rokem.
-printTable2(printPrepDataTable(DF[c("rok", "zjistenych", "stihanych", "zeny", "paragraf")]))
+printTable2(printPrepDataTable(DF[c("rok", "zjistenych", "objasnenoCelkem",
+                                  "objasnenoDodatecne", "stihanych", "zeny", "paragraf")]))
 printTable2(printPrepDataTable(DF[c("rok", "nezamPctMPSV", "pocEvid", "novHl", "nezamCSU")]), digits = 4)
 printTable2(printPrepDataTable(DF[c("rok", "isc2015", "rozvody", "znarozeni", "trHdpPct")]), digits = 4)
 ```
@@ -761,6 +783,127 @@ ggplot(DF.plot, aes(x=factor(rok), value, color=variable)) +
 
 ```
 
+\FloatBarrier
+
+## Registrované a objasněné skutky v letech 2000–2025
+
+Počet registrací zachycuje případy podle roku zahájení trestního řízení.
+Pro srovnání sleduji také počet skutků podle roku objasnění. Tím do jedné
+řady zahrnuji i případy, u kterých policie zahájila řízení dříve.
+Obě řady porovnávám vždy za stejné roky.
+
+```{r graf-objasneno, echo=FALSE, fig.height=4.2, dpi=300, fig.cap="Roční počty skutků podle roku registrace a roku objasnění. Horní část sloupce ukazuje dodatečně objasněné skutky."}
+slozky <- melt(spolecne, id.vars = "rok",
+               measure.vars = c("objasneno", "objasnenoDodatecne"))
+ggplot(slozky, aes(x = rok)) +
+    geom_col(aes(y = value, fill = variable), position = position_stack(reverse = TRUE)) +
+    geom_line(data = spolecne, aes(y = zjistenych, colour = "Registrováno"), linewidth = 0.8) +
+    geom_point(data = spolecne, aes(y = zjistenych, colour = "Registrováno"), size = 1.6) +
+    scale_fill_manual(values = c("#8FC7CC", "#21637A"),
+                      labels = c("Objasněno v roce registrace", "Dodatečně")) +
+    scale_colour_manual(values = "#972F19") +
+    scale_x_continuous(breaks = seq(2000, 2025, 5)) +
+    scale_y_continuous(labels = function(x) format(x, big.mark = " ", trim = TRUE)) +
+    labs(x = "rok", y = "počet skutků", fill = NULL, colour = NULL) +
+    theme_minimal() +
+    theme(legend.position = "top", legend.text = element_text(size = 9))
+```
+
+Zatímco počet registrací v roce 2019 vzrostl z 8 351 na 10 176, celkový
+počet objasněných skutků klesl z 8 347 na 8 020. Policie ČR uvádí mezi
+příčinami nárůstu v Ústeckém kraji změnu statistického vykazování právě
+u zanedbání povinné výživy [@PCR-Ustecky2019, oddíl 1]. V roce 2020
+policie dodatečně objasnila 1 436 skutků. Ze souhrnného výkazu nelze
+zjistit, kolik z nich registrovala právě v roce 2019.
+
+V roce 2025 policie registrovala 3 698 skutků a objasnila jich 3 822.
+Z toho 1 246 připadlo na řízení zahájená před rokem 2025. Celkový počet
+objasněných skutků tak může být vyšší než počet registrací v témže roce.
+Obě řady popisují odlišné fáze řízení. Ani jedna přímo neměří počet
+rodičů, kteří neplatí výživné.
+
+### Souvislost s nezaměstnaností
+
+Vedle Pearsonova a Spearmanova korelačního koeficientu uvádím dva
+odhady pro zvýšení počtu uchazečů o 100 000. Sloupec „Model 0c“ udává
+procentní rozdíl v očekávaném počtu skutků podle negativně binomického
+modelu. Ve sloupci „Změny“ porovnávám meziroční změnu logaritmu počtu
+skutků s meziroční změnou počtu uchazečů pomocí lineární regrese.
+U obou modelů převádím koeficient na procenta pomocí výrazu
+\(100(\exp(\beta)-1)\). U změn je prvním pozorováním přechod z roku 2000
+do roku 2001.
+
+```{r srovnani-objasneno, echo=FALSE}
+porovnatRady <- function(data, ukazatel) {
+    y <- data[[ukazatel]]
+    x <- data$pocEvid / 1e5
+    model0c <- glm.nb(y ~ x)
+    zmeny <- lm(diff(log(y)) ~ diff(x))
+    c(cor(x, y), cor(x, y, method = "spearman"),
+      100 * expm1(unname(coef(model0c)[2])),
+      100 * expm1(unname(coef(zmeny)[2])))
+}
+
+ukazatele <- c("Registrováno" = "zjistenych", "Objasněno celkem" = "objasnenoCelkem")
+srovnani <- do.call(rbind, lapply(c(2018, 2019, 2024, 2025), function(konec) {
+    data <- subset(spolecne, rok <= konec)
+    odhady <- vapply(ukazatele, function(u) porovnatRady(data, u), numeric(4))
+    data.frame(obdobi = paste0(min(data$rok), "–", konec),
+               rada = names(ukazatele), t(odhady), row.names = NULL)
+}))
+kable(srovnani, row.names = FALSE, digits = c(0, 0, 3, 3, 1, 1),
+      col.names = c("Období", "Skutky", "Pearson", "Spearman", "Model 0c (%)", "Změny (%)"),
+      format.args = list(decimal.mark = ","))
+```
+
+Do roku 2018 jsou výsledky téměř shodné. Po přidání roku 2019 se
+Pearsonova korelace s počtem uchazečů u registrací sníží, u objasněných
+skutků vzroste. Zahrnutí roku 2025 oslabí vztah v obou řadách.
+Odhady z meziročních změn jsou za celé období menší než odhady z ročních
+úrovní. Jde o popis souvislosti v krátké časové řadě.
+
+### Porovnání chyb modelů
+
+Pro každý rok od roku 2020 do roku 2025 odhaduji modely 0c, 14, 15 a 30
+zvlášť pro každou řadu na datech od roku 2000 do konce předchozího roku.
+Při výpočtu odhadu pro hodnocený rok používám skutečné hodnoty jeho
+vysvětlujících proměnných. Takové srovnání vyžaduje údaje, které na
+začátku roku ještě nebyly známé. Jako jednoduchý odhad pro srovnání
+používám počet skutků v předchozím roce.
+
+```{r chyby-objasneno, echo=FALSE}
+# Stejné specifikace a stejné roky pro obě vysvětlované proměnné.
+modely <- list("0c" = zjistenychGLM.0c, "14" = zjistenychGLM.14,
+               "15" = zjistenychGLM.15, "30" = zjistenychGLM.30)
+chybaRoku <- function(rokTestu, ukazatel) {
+    trenink <- subset(spolecne, rok < rokTestu)
+    test <- subset(spolecne, rok == rokTestu)
+    trenink$pocet <- trenink[[ukazatel]]
+    odhady <- vapply(modely, function(m) {
+        vzorec <- update(formula(m), pocet ~ .)
+        fit <- if (inherits(m, "negbin")) glm.nb(vzorec, data = trenink) else
+            glm(vzorec, data = trenink, family = quasipoisson())
+        stopifnot(fit$converged, fit$rank == length(coef(fit)))
+        as.numeric(predict(fit, newdata = test, type = "response"))
+    }, numeric(1))
+    abs(c("Předchozí rok" = tail(trenink$pocet, 1), odhady) - test[[ukazatel]])
+}
+mae <- lapply(ukazatele, function(u) {
+    chyby <- vapply(2020:2025, chybaRoku, numeric(1 + length(modely)), ukazatel = u)
+    cbind(rowMeans(chyby), rowMeans(chyby[, -1]))
+})
+kable(cbind(mae[[1]], mae[[2]]), digits = 0,
+      col.names = c("Reg. 2020–25", "Reg. 2021–25", "Obj. 2020–25", "Obj. 2021–25"),
+      caption = "Průměrná absolutní chyba v počtu registrovaných (Reg.) a celkem objasněných (Obj.) skutků.",
+      format.args = list(big.mark = " "))
+```
+
+U objasněných skutků má v šestiletém srovnání nejmenší průměrnou
+absolutní chybu model 14. Po vynechání roku 2020 z hodnocení se však
+jeho výhoda oproti převzetí počtu z předchozího roku téměř vytratí.
+V prvním odhadu má model 14 jen 20 ročních pozorování na 13 koeficientů.
+Pořadí modelů je proto vhodné brát s rezervou.
+
 ## Závěr
 
 Korelace mezi ročním počtem zjištěných trestných činů zanedbání povinné
@@ -768,6 +911,10 @@ výživy a průměrným počtem evidovaných uchazečů o práci je poměrně vy
 (\(r = `r fmtNumM(Corr)`\)). Sama o sobě však neprokazuje příčinnou souvislost.
 Z odhadu pro nulový počet uchazečů nelze určit, kolik lidí neplatí výživné
 z jiných důvodů než kvůli nezaměstnanosti.
+
+Kladná souvislost s nezaměstnaností se projevuje i u celkového počtu
+objasněných skutků. V této řadě se neobjevuje výkyv registrací směrem
+nahoru v roce 2019. Pokles v roce 2025 je naopak patrný v obou řadách.
 
 Tento vztah zanedbání povinné výživy a nezaměstnanosti jistě stojí za hlubší zkoumání. Pravděpodobnost, že nezaměstnanost způsobuje alespoň část výskytů neplacení výživného, se mi zdá velmi vysoká. Vzhledem k tomu se domnívám, že utažením šroubů à la TOP 09 nemůže dojít k významnému zlepšení placení výživného.
 

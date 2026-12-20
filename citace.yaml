@@ -20266,6 +20266,18 @@ references:
     date-parts: [[2026, 12, 20]]
   URL: https://policie.gov.cz/statistiky-kriminality-odkaz
 
+- id: PCR-Ustecky2019
+  title: Zpráva o situaci v oblasti veřejného pořádku a vnitřní bezpečnosti na území Ústeckého kraje za rok 2019 ve srovnání s rokem 2018
+  type: report
+  author:
+  - literal: Krajské ředitelství policie Ústeckého kraje
+  publisher: Policie České republiky
+  issued:
+    date-parts: [[2020, 1, 31]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://formulare.kr-ustecky.cz/materialyzukver/30_ZUK_2020-06-22/pdf/30_ZUK_MAT_06_4_priloha_1.pdf
+
 # Pandoc by v adresách obou přehledů změnil tři spojovníky na pomlčku.
 - id: PCR2008-2015
   title: Statistické přehledy kriminality za roky 2008–2015
