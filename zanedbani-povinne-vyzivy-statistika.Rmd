@@ -171,7 +171,7 @@ tblColNames <- c(
     rozvody = "rozvody", znarozeni = "živě\nnarozených",
     trHdpPct = "tempo růstu\nHDP v %", nezamCSU = "nezaměstnaní\nv tisících (ČSÚ)"
 )
-DF <- readCsv("zanedbání-povinné-výživy-statistika.csv")
+DF <- readCsv("zanedbani-povinne-vyzivy-statistika.csv")
 completePairs <- complete.cases(DF[c("zjistenych", "pocEvid")])
 DF.complete <- DF[completePairs, ]
 DF.ext <- within(DF, p196 <- as.integer(paragraf == "§ 196"))
