@@ -1,10 +1,12 @@
 \ifluatex
 \usepackage{lualatex-math}
-\usepackage{cstypo}
-\cstypoSingleLetterEnable
-\cstypoALetterEnable
-\cstypoParagraphEnable
-\cstypoPercentsEnable
+% cstypo is broken with default.latex Pandoc template
+% because babel/polyglossia is included after this header.
+%\usepackage{cstypo}
+%\cstypoSingleLetterEnable
+%\cstypoALetterEnable
+%\cstypoParagraphEnable
+%\cstypoPercentsEnable
 \fi
 \usepackage{uspace}
 \usepackage{amssymb}
