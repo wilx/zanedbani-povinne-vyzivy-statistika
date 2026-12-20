@@ -31,14 +31,12 @@
 %\setmonofont{DejaVu Sans Mono}
 %\newfontfamily\myurlfont[Ligatures={TeX}]{Liberation Sans Narrow}
 \newfontfamily\myurlfont[Ligatures={TeX}]{DejaVu Serif Condensed}
-\renewcommand\UrlFont{\myurlfont}
-
-% This makes sure that linked text's links shows as a footnote.
-\makeatletter
-\let\oldhref=\href
-\renewcommand\href[2]{\oldhref{#1}{#2}\footnote{\url{#1}}}
-%\DeclareRobustCommand{\hreffootnote}{\hyper@normalise\hreffootnote@}
-\makeatother
+% Pandoc may load hyperref and set the URL style after this header.
+\AtBeginDocument{%
+    \renewcommand\UrlFont{\myurlfont}%
+    \let\oldhref=\href
+    \renewcommand\href[2]{\oldhref{#1}{#2}\footnote{\url{#1}}}%
+}
 
 \newcommand{\noncopy}[1]{%
     \BeginAccSupp{method=escape,ActualText={}}%

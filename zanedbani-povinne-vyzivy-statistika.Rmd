@@ -29,33 +29,17 @@ nocite: |
 ---
 
 ```{r, echo=FALSE, message=FALSE}
-#library(rJava)
-#rJava::.jinit(parameters=c("-Xmx2048m", "-Xms1024m"), force.init=TRUE)
 library(knitr)
-#library(sqldf)
-library(tcltk)
-library(gsubfn)
-library(proto)
-#library(RSQLite)
-#library(DBI)
-library(pracma)
-library(tidyverse)
+library(ggplot2)
 library(reshape2)
-#library(ggplot2)
-#library(ppls)
-#library(TTR)
-#library(forecast)
 library(clusterSim)
-#library(reshape2)
-#library(Jmisc)
 library(pander)
 library(BayesianFirstAid)
 library(MASS)
-library(glmulti)
 library(gamlss)
-library(Jmisc)
-#library(xtable)
-#options(xtable.floating=FALSE)
+if (knitr::is_latex_output()) {
+    knitr::opts_chunk$set(fig.align = "center", fig.pos = "!htbp")
+}
 options("scipen"=100, "digits"=10)
 ```
 
@@ -130,16 +114,15 @@ printTable <- function(dataFrame) {
         row.names = FALSE)
 }
 
-printTable2 <- function(dataFrame) {
-    pander(dataFrame, digits = 2, decimal.mark = ",", big.mark = ' ',
-           keep.trailing.zeroes = TRUE,
-           keep.line.breaks = TRUE,
-           table.split.cells = 15)
+printTable2 <- function(dataFrame, digits = 2) {
+    pander(dataFrame, digits = digits, decimal.mark = ",", big.mark = ' ',
+           keep.trailing.zeros = TRUE, keep.line.breaks = TRUE,
+           split.cells = 15, split.tables = Inf)
 }
 
 printTableSmall <- function(dataFrame, tableCaption=NULL) {
     pander(dataFrame, digits = 2, decimal.mark = ",", big.mark = ' ',
-           keep.trailing.zeroes = TRUE, caption = tableCaption,
+           keep.trailing.zeros = TRUE, caption = tableCaption,
            graph.fontsize=10)
 }
 
@@ -147,8 +130,8 @@ fmtNum <- function(x) {
     format(x, digits=2, decimal.mark = ",")
 }
 
-fmtNumM <- function(x) {
-    format(x, digits=2, decimal.mark = "{,}")
+fmtNumM <- function(x, digits = 2) {
+    gsub(",", "{,}", format(x, digits = digits, decimal.mark = ","), fixed = TRUE)
 }
 
 fmtNum2 <- function(x, digits) {
@@ -159,15 +142,26 @@ zpv.level <- 0.99
 ```
 
 ```{r tab-dat, echo=FALSE}
-tblColNames <- c("rok", "zjištěno", "stíháno\nosob", "z toho\nženy", "paragraf", "nezaměstnanost\nv % (MPSV)", "počet evidovaných\nuchazečů\n(průměr, MPSV)", "nově hlášených\n1.-12.\n(MPSV)", "index\nspotřebitelských\ncen (ISC, 2015=100 %)", "rozvody", "živě\nnarozených", "tempo růstu\nHDP v %")
+tblColNames <- c(
+    rok = "rok", zjistenych = "zjištěno", stihanych = "stíháno\nosob",
+    zeny = "z toho\nženy", paragraf = "paragraf",
+    nezamPctMPSV = "nezaměstnanost\nv % (MPSV)",
+    pocEvid = "počet evidovaných\nuchazečů\n(průměr, MPSV)",
+    novHl = "nově hlášení\nza rok (MPSV)",
+    isc2015 = "index\nspotřebitelských\ncen (ISC, 2015=100 %)",
+    rozvody = "rozvody", znarozeni = "živě\nnarozených",
+    trHdpPct = "tempo růstu\nHDP v %", nezamCSU = "nezaměstnaní\nv tisících (ČSÚ)"
+)
 DF <- readCsv("zanedbání-povinné-výživy-statistika.csv")
-#DF.ext <- within(DF, p196 <- as.integer(paragraf == "§ 196" | paragraf == "§ 196a"))
+completePairs <- complete.cases(DF[c("zjistenych", "pocEvid")])
+DF.complete <- DF[completePairs, ]
 DF.ext <- within(DF, p196 <- as.integer(paragraf == "§ 196"))
 DF.ext <- within(DF.ext, p196a <- as.integer(paragraf == "§ 196a"))
 DF.ext <- within(DF.ext, p213 <- as.integer(paragraf == "§ 213"))
 DF.ext <- within(DF.ext, trHdpPctDep <- as.numeric(trHdpPct <= 0))
 DF.ext$paragraf <- as.factor(DF.ext$paragraf)
-# Add lagged columns.
+# Posuny počítáme před výběrem úplných dvojic, od nejnovějšího roku.
+stopifnot(all(diff(DF.ext$rok) == -1))
 DF.ext <- transform(DF.ext, pocEvid.lag.1 = c(pocEvid[-1], NA)
                     , pocEvid.lag.2 = c(pocEvid[-2:0], NA, NA)
                     , pocEvid.lag.3 = c(pocEvid[-3:0], NA, NA, NA)
@@ -183,7 +177,7 @@ DF.ext <- transform(DF.ext, znarozeni.lag.1 = c(znarozeni[-1], NA)
                     , znarozeni.lag.5 = c(znarozeni[-5:0], NA, NA, NA, NA, NA)
                     )
 # Cut off incomplete rows.
-DF.ext <- DF.ext[complete.cases(DF$zjistenych),]
+DF.ext <- DF.ext[completePairs, ]
 DF.ext$isc2015dt <- pracma::detrend(DF.ext$isc2015)[,1]
 DF.ext$isc2015rdelta <- c(-diff(DF.ext$isc2015, lag=1, differences = 1), 0)
 
@@ -192,7 +186,9 @@ DF.ext <- DF.ext[, colSums(is.na(DF.ext)) == 0]
 znarozeni.ccf <- ccf(DF.ext$znarozeni, DF.ext$zjistenych, plot=FALSE)
 znarozeni.lag.5.w <- abs(znarozeni.ccf[-5]$acf[1])
 znarozeni.lag.4.w <- abs(znarozeni.ccf[-4]$acf[1])
-DF.ext$znarozeni.lag.5.4 <- (DF.ext$znarozeni.lag.5*znarozeni.lag.5.w + DF.ext$znarozeni.lag.4*znarozeni.lag.4.w)/(znarozeni.lag.4.w+znarozeni.lag.4.w)
+DF.ext$znarozeni.lag.5.4 <- (DF.ext$znarozeni.lag.5 * znarozeni.lag.5.w +
+                             DF.ext$znarozeni.lag.4 * znarozeni.lag.4.w) /
+                            (znarozeni.lag.5.w + znarozeni.lag.4.w)
 
 rozvody.ccf <- ccf(DF.ext$rozvody, DF.ext$zjistenych, plot=FALSE)
 rozvody.lag.1.w <- abs(rozvody.ccf[-1]$acf[1])
@@ -201,13 +197,18 @@ DF.ext$rozvody.lag.2.1 <- (DF.ext$rozvody.lag.2*rozvody.lag.2.w + DF.ext$rozvody
 
 
 printPrepDataTable <- function(DF) {
-    DF <- data.frame(DF)
+    # Vynecháme jen roky, pro něž tato část tabulky nemá žádné údaje.
+    DF <- DF[rowSums(!is.na(DF[names(DF) != "rok"])) > 0, ]
     DF$rok <- as.factor(DF$rok)
-    DF <- setNames(DF, tblColNames)
+    stopifnot(all(names(DF) %in% names(tblColNames)))
+    DF <- setNames(DF, tblColNames[names(DF)])
     return(DF)
 }
 
-printTable2(printPrepDataTable(DF))
+# Každá část tabulky má vlastní sloupec s rokem.
+printTable2(printPrepDataTable(DF[c("rok", "zjistenych", "stihanych", "zeny", "paragraf")]))
+printTable2(printPrepDataTable(DF[c("rok", "nezamPctMPSV", "pocEvid", "novHl", "nezamCSU")]), digits = 4)
+printTable2(printPrepDataTable(DF[c("rok", "isc2015", "rozvody", "znarozeni", "trHdpPct")]), digits = 4)
 ```
 
 ## Normalizovaná data
@@ -215,10 +216,9 @@ printTable2(printPrepDataTable(DF))
 ```{r tab-norm-hodnot, echo=FALSE, fig.cap="Normalizovaná data"}
 pdf.options(encoding = 'CP1250')
 
-DF.complete <- DF[complete.cases(DF$zjistenych),]
 nDF <- data.frame(
     rok=DF.complete$rok,
-    zjistenych=data.Normalization(DF.complete$zjistenyc, type="n5"),
+    zjistenych=data.Normalization(DF.complete$zjistenych, type="n5"),
     pocEvid=data.Normalization(DF.complete$pocEvid, type="n5"))
 
 printPrepNormalizedDataTable <- function(DF) {
@@ -233,7 +233,7 @@ printTable2(printPrepNormalizedDataTable(nDF))
 
 ## Výsledky
 
-```{r graf-norm-hodnot, echo=FALSE, ig.env='figure*', fig.keep="high", fig.cap="\\label{fig:graf-norm-hodnot}Graf normalizovaných hodnot zjištěných trestných činů zanedbání povinné výživy a počtu evidovaných nezaměstnaných (MPSV ČR).", dpi=300}
+```{r graf-norm-hodnot, echo=FALSE, fig.env='figure*', fig.keep="high", fig.cap="Graf normalizovaných hodnot zjištěných trestných činů zanedbání povinné výživy a počtu evidovaných nezaměstnaných (MPSV ČR).", dpi=300}
 pdf.options(encoding = 'CP1250')
 
 a <- data.frame(rok = nDF$rok, id = factor(rep("průměrný počet evidovaných\nnezaměstnaných za rok", each = length(nDF$rok))), value = nDF$pocEvid)
@@ -249,48 +249,77 @@ ggplot(nDF2, aes(x=factor(rok), y = value, group=id, color=id)) +
 ```
 
 
-```{r graf-korelace, echo=FALSE, message=FALSE, fig.env='figure*', fig.keep="high", fig.cap="\\label{fig:graf-korelace}Korelace zjištěných trestných činů zanedbání povinné výživy a počtu evidovaných nezaměstnaných (MPSV ČR)", dpi=300}
+```{r graf-korelace, echo=FALSE, message=FALSE, fig.env='figure*', fig.keep="high", fig.cap="Korelace zjištěných trestných činů zanedbání povinné výživy a počtu evidovaných nezaměstnaných (MPSV ČR)", dpi=300}
 pdf.options(encoding = 'CP1250')
 
 ggplot(DF.complete, aes(pocEvid, zjistenych)) +
     stat_smooth(formula = y ~ x, method="glm", method.args = list(family = quasipoisson(link = "identity")), level=zpv.level, fullrange = TRUE, show.legend=TRUE) +
     geom_point() +
     geom_text(aes(label=rok), hjust=0.5, vjust=-0.35, angle=0, check_overlap = TRUE) +
-    scale_x_continuous(breaks = c(0, seq(round(min(DF.complete$pocEvid) - 49999, -5), round(max(DF.complete$pocEvid), -5), by = 50000)), limits = c(0, NA)) +
+    scale_x_continuous(breaks = seq(0, max(DF.complete$pocEvid), by = 100000), limits = c(0, NA)) +
     labs(x = "průměrný počet evidovaných nezaměstnaných za rok",
          y = "zjištěných trestných činů zanedbání povinné výživy") +
     theme(legend.position="top")
 ```
 
 
-```{r graf-korelace-bayes, fig.env='figure*', echo=FALSE, message=FALSE, results='hide', fig.keep="high", fig.cap="\\label{fig:graf-korelace-bayes}Korelace zjištěných trestných činů zanedbání povinné výživy a počtu evidovaných nezaměstnaných (MPSV ČR), Bayesův model", dpi=300}
+```{r graf-korelace-bayes, fig.env='figure*', echo=FALSE, message=FALSE, results='hide', fig.keep="high", fig.height=6, fig.cap="Bayesův odhad korelace. Nahoře je rozdělení korelačního koeficientu. Dole jsou pozorované roční hodnoty na pozadí predikční hustoty modelu (tmavší modrá značí vyšší hustotu).", dpi=300}
 pdf.options(encoding = 'CP1250')
 
+set.seed(1001)
 BCorrTest <- bayes.cor.test(DF.complete$zjistenych, DF.complete$pocEvid, conf.level = zpv.level, method = "pearson")
-BCorrTest$x_name <- "zjištěných trestných činů zanedbání povinné výživy"
-BCorrTest$y_name <- "průměrný počet evidovaných\nnezaměstnaných za rok"
 BCorrTestSummary <- summary(BCorrTest)
-invisible(lapply(1,function(x) plot(BCorrTest)))
+rhoStats <- BCorrTestSummary["rho", ]
+
+# plot.bayes_cor_test používá pevně 95% HDI bez ohledu na conf.level.
+plotBayes <- function(test, stats) {
+    draws <- as.matrix(test)
+    rho <- stats["rho", ]
+    oldPar <- par(no.readonly = TRUE)
+    on.exit(par(oldPar))
+    layout(matrix(1:2), heights = c(2, 3))
+    par(mar = c(3.4, 4.5, 0.6, 1), mgp = c(2.2, 0.7, 0), las = 1)
+    hist(draws[, "rho"], breaks = 70, freq = FALSE, col = "#9bcddd",
+         border = "white", main = "", xlab = "Korelační koeficient", ylab = "Hustota")
+    abline(v = rho["median"], col = "#154765", lwd = 2)
+    abline(v = rho[c("HDIlo", "HDIup")], col = "#ad4326", lwd = 2, lty = 2)
+    legend("topleft", bg = "white", box.col = "white", col = c("#154765", "#ad4326"), lwd = 2, lty = 1:2,
+           legend = c(paste("Medián", fmtNum(rho["median"])),
+                      paste0(rho["HDI%"], "% HDI (", fmtNum(rho["HDIlo"]),
+                             " až ", fmtNum(rho["HDIup"]), ")")))
+
+    limits <- function(param, observed) {
+        range(observed, stats[param, c("HDIlo", "HDIup")])
+    }
+    smoothScatter(draws[, "xy_pred[1]"], draws[, "xy_pred[2]"] / 1000, nrpoints = 0,
+                  xlim = limits("xy_pred[1]", test$x), ylim = limits("xy_pred[2]", test$y) / 1000,
+                  xlab = "Zjištěné trestné činy", ylab = "Uchazeči o práci (tis.)")
+    points(test$x, test$y / 1000, pch = 21, bg = "white")
+}
+plotBayes(BCorrTest, BCorrTestSummary)
 ```
 
 
 ```{r, echo=FALSE}
-CorrTest <- cor.test(DF$zjistenych, DF$pocEvid, conf.level = zpv.level, method = "pearson")
+CorrTest <- cor.test(DF.complete$zjistenych, DF.complete$pocEvid, conf.level = zpv.level, method = "pearson")
 Corr <- CorrTest$estimate
 
-CorrTestS <- cor.test(DF$zjistenych, DF$pocEvid, conf.level = zpv.level, method = "spearman")
+CorrTestS <- cor.test(DF.complete$zjistenych, DF.complete$pocEvid, conf.level = zpv.level, method = "spearman")
 CorrS <- CorrTestS$estimate
 ```
 
 Pearsonův korelační koeficient mezi zjištěnými trestnými činy zanedbání povinné výživy
-a počty evidovaných nezaměstnaných v letech `r min(DF$rok)` až `r max(DF$rok)`
+a počty evidovaných nezaměstnaných v letech `r min(DF.complete$rok)` až `r max(DF.complete$rok)`
 je \(r(`r fmtNumM(CorrTest$parameter)`)=`r fmtNumM(Corr)`\),
 \({CI}_{`r fmtNumM(attr(CorrTest$conf.int, "conf.level"))`}=(`r fmtNumM(CorrTest$conf.int[1])`; `r fmtNumM(CorrTest$conf.int[2])`)\),
 \(p=`r fmtNumM(CorrTest$p.value)`\),
 \(r^2=`r fmtNumM(Corr*Corr)`\).
 Odhad korelačního koeficientu Bayesovou metodou
-\(\widetilde{\rho}=`r fmtNumM(BCorrTestSummary["rho",]["median"])`\),
-\({HDI}_{`r fmtNumM(BCorrTestSummary["rho",]["HDI%"]/100.0)`}=(`r fmtNumM(BCorrTestSummary["rho",]["HDIlo"])`; `r fmtNumM(BCorrTestSummary["rho",]["HDIup"])`)\). Viz obrázky \ref{fig:graf-norm-hodnot}, \ref{fig:graf-korelace} a \ref{fig:graf-korelace-bayes}.
+\(\widetilde{\rho}=`r fmtNumM(rhoStats["median"])`\),
+\({HDI}_{`r fmtNumM(rhoStats["HDI%"] / 100)`}=(`r fmtNumM(rhoStats["HDIlo"])`; `r fmtNumM(rhoStats["HDIup"])`)\).
+`r if (knitr::is_latex_output()) "Viz obrázky \\ref{fig:graf-norm-hodnot}, \\ref{fig:graf-korelace} a \\ref{fig:graf-korelace-bayes}."`
+
+\FloatBarrier
 
 ## Modely
 
@@ -319,13 +348,15 @@ DF.ext$zjistenychGLM.0.predict <- zjistenychGLM.0$fitted.values
 zjistenychGLM.0c <- glm.nb(formula = zjistenych ~ pocEvid, data = DF.ext)
 #zjistenychGLM.0c <- glm(zjistenych ~ pocEvid + p196 + p196a + isc2015*nezamPctMPSV*vydajeBydleni, data=DF.ext, family="quasipoisson")
 zjistenychGLM.0c.CI <- confint(zjistenychGLM.0c, level = zpv.level)
+nbCoef <- coef(zjistenychGLM.0c)
+nbInterceptCI <- exp(zjistenychGLM.0c.CI["(Intercept)", ])
 #zjistenychGLM.0c.predict <- predict(zjistenychGLM.0c, newdata=DF.ext[c("pocEvid", "p196", "p196a")], se.fit=TRUE)
 zjistenychGLM.0c.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.0c$df.residual)
 DF.ext$zjistenychGLM.0c.predict.lin <- zjistenychGLM.0c$linear.predictors
 DF.ext$zjistenychGLM.0c.predict <- zjistenychGLM.0c$fitted.values
 #DF.ext$zjistenychGLM.0c.predict.se <- zjistenychGLM.0c.predict$se.fit * zjistenychGLM.0c.predict.qt
 
-zjistenychGLM.1 <- glm(data = DF.ext, zjistenych ~ pocEvid + paragraf, family="quasipoisson")
+zjistenychGLM.1 <- glm(data = DF.ext, zjistenych ~ pocEvid + p196, family="quasipoisson")
 zjistenychGLM.1.CI <- confint(zjistenychGLM.1, level = zpv.level)
 #zjistenychGLM.1.predict <- predict(zjistenychGLM.1, newdata=DF.ext[c("pocEvid","p196")], se.fit=TRUE)
 zjistenychGLM.1.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.1$df.residual)
@@ -410,13 +441,11 @@ DF.ext$zjistenychGLM.7.predict.lin <- zjistenychGLM.7$linear.predictors
 DF.ext$zjistenychGLM.7.predict <- zjistenychGLM.7$fitted.values
 #DF.ext$zjistenychGLM.7.predict.se <- zjistenychGLM.7.predict$se.fit * zjistenychGLM.7.predict.qt
 
-zjistenychGLM.7b <- glm(formula = zjistenych ~ pocEvid + isc2015dt + paragraf+ rozvody, family = "quasipoisson", data = DF.ext)
-zjistenychGLM.7.CI <- confint(zjistenychGLM.7, level = zpv.level)
-#zjistenychGLM.7.predict <- predict(zjistenychGLM.7, newdata=DF.ext[c("pocEvid", "p196", "p196a")], se.fit=TRUE)
-zjistenychGLM.7.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.7$df.residual)
-DF.ext$zjistenychGLM.7.predict.lin <- zjistenychGLM.7$linear.predictors
-DF.ext$zjistenychGLM.7.predict <- zjistenychGLM.7$fitted.values
-#DF.ext$zjistenychGLM.7.predict.se <- zjistenychGLM.7.predict$se.fit * zjistenychGLM.7.predict.qt
+zjistenychGLM.7b <- glm(formula = zjistenych ~ pocEvid + isc2015dt + paragraf + rozvody, family = "quasipoisson", data = DF.ext)
+zjistenychGLM.7b.CI <- confint(zjistenychGLM.7b, level = zpv.level)
+zjistenychGLM.7b.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.7b$df.residual)
+DF.ext$zjistenychGLM.7b.predict.lin <- zjistenychGLM.7b$linear.predictors
+DF.ext$zjistenychGLM.7b.predict <- zjistenychGLM.7b$fitted.values
 
 zjistenychGLM.8 <- glm(formula = zjistenych ~ rozvody + pocEvid + paragraf, family = "quasipoisson", data = DF.ext)
 zjistenychGLM.8.CI <- confint(zjistenychGLM.8, level = zpv.level)
@@ -580,30 +609,29 @@ DF.ext$zjistenychGLM.24.predict <- zjistenychGLM.24$fitted.values
 #DF.ext$zjistenychGLM.24.predict.se <- zjistenychGLM.24.predict$se.fit * zjistenychGLM.24.predict.qt
 
 
-capture.output(zjistenychGLM.25 <- gamlss(formula = zjistenych~1+pocEvid+pocEvid.lag.1+pocEvid.lag.2+pocEvid.lag.3+rozvody+rozvody.lag.1+rozvody.lag.2+paragraf+isc2015dt+znarozeni.lag.1+znarozeni.lag.2+znarozeni.lag.5, family=LOGNO(), data = DF.ext))
+# S with() nemusí confint.gamlss hledat DF.ext v globálním prostředí.
+zjistenychGLM.25 <- with(DF.ext, gamlss(
+    zjistenych ~ pocEvid + pocEvid.lag.1 + pocEvid.lag.2 + pocEvid.lag.3 +
+        rozvody + rozvody.lag.1 + rozvody.lag.2 + paragraf + isc2015dt +
+        znarozeni.lag.1 + znarozeni.lag.2 + znarozeni.lag.5,
+    family = LOGNO(), trace = FALSE))
 zjistenychGLM.25.CI <- confint(zjistenychGLM.25, level = zpv.level)
-#zjistenychGLM.25.predict <- predict(zjistenychGLM.25, newdata=DF.ext[c("pocEvid", "p196", "p196a")], se.fit=TRUE)
 zjistenychGLM.25.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.25$df.residual)
-#DF.ext$zjistenychGLM.25.predict.lin <- zjistenychGLM.25$linear.predictors
-DF.ext$zjistenychGLM.25.predict <- exp(predict(zjistenychGLM.25, newdata=DF.ext, type = "response"))
-#DF.ext$zjistenychGLM.25.predict.se <- zjistenychGLM.25.predict$se.fit * zjistenychGLM.25.predict.qt
+DF.ext$zjistenychGLM.25.predict <- exp(fitted(zjistenychGLM.25))
 
 
-capture.output(zjistenychGLM.26 <- gamlss(formula = zjistenych~1+pocEvid+rozvody.lag.1+p196+p196a+isc2015dt, family=LOGNO(), data = DF.ext))
+zjistenychGLM.26 <- with(DF.ext, gamlss(
+    zjistenych ~ pocEvid + rozvody.lag.1 + p196 + p196a + isc2015dt,
+    family = LOGNO(), trace = FALSE))
 zjistenychGLM.26.CI <- confint(zjistenychGLM.26, level = zpv.level)
-#zjistenychGLM.26.predict <- predict(zjistenychGLM.26, newdata=DF.ext[c("pocEvid", "p196", "p196a")], se.fit=TRUE)
 zjistenychGLM.26.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.26$df.residual)
-#DF.ext$zjistenychGLM.26.predict.lin <- zjistenychGLM.26$linear.predictors
-DF.ext$zjistenychGLM.26.predict <- exp(predict(zjistenychGLM.26, newdata=DF.ext, type = "response"))
-#DF.ext$zjistenychGLM.26.predict.se <- zjistenychGLM.26.predict$se.fit * zjistenychGLM.26.predict.qt
+DF.ext$zjistenychGLM.26.predict <- exp(fitted(zjistenychGLM.26))
 
-capture.output(zjistenychGLM.27<-gamlss(formula = zjistenych~1+pocEvid+isc2015dt+paragraf, family=NBI(), data = DF.ext))
-#zjistenychGLM.27.CI <- confint(zjistenychGLM.27, level = zpv.level)
-#zjistenychGLM.27.predict <- predict(zjistenychGLM.27, newdata=DF.ext[c("pocEvid", "p196", "p196a")], se.fit=TRUE)
+zjistenychGLM.27 <- with(DF.ext, gamlss(
+    zjistenych ~ pocEvid + isc2015dt + paragraf,
+    family = NBI(), trace = FALSE))
 zjistenychGLM.27.predict.qt <- qt(zpv.level+(1-zpv.level)/2, df=zjistenychGLM.27$df.residual)
-#DF.ext$zjistenychGLM.27.predict.lin <- zjistenychGLM.27$linear.predictors
-DF.ext$zjistenychGLM.27.predict <- predict(zjistenychGLM.27, newdata=DF.ext, type = "response")
-#DF.ext$zjistenychGLM.27.predict.se <- zjistenychGLM.27.predict$se.fit * zjistenychGLM.27.predict.qt
+DF.ext$zjistenychGLM.27.predict <- fitted(zjistenychGLM.27)
 
 cor.zjistenych.znarozeni.lag.4 <- abs(cor(DF.ext$zjistenych, DF.ext$znarozeni.lag.4))
 cor.zjistenych.znarozeni.lag.5 <- abs(cor(DF.ext$zjistenych, DF.ext$znarozeni.lag.5))
@@ -644,82 +672,62 @@ DF.ext$zjistenychGLM.31.predict <- zjistenychGLM.31$fitted.values
 
 ```
 
-Generalizovaný lineární model \(Y = e^{`r fmtNumM(zjistenychGLM$coefficients["pocEvid"])` \cdot X + `r fmtNumM(zjistenychGLM$coefficients["(Intercept)"])`}\)
-(obrázek \ref{fig:srovnani-modelu-a-dat}),
-kde \(Y\) je počet zjištěných trestných činů zanedbání povinné výživy
-a \(X\) je průměrný počet evidovaných nezaměstnaných za rok,
-předpovídá průsečík s osu \(y\) s intervalem spolehlivosti
-\(CI_{`r fmtNumM(zpv.level)`}=(`r fmtNumM(exp(zjistenychGLM.0c.CI["(Intercept)",]["0.5 %"]))`; `r fmtNumM(exp(zjistenychGLM.0c.CI["(Intercept)",]["99.5 %"]))`)\).
+Negativně binomický model 0c`r if (knitr::is_latex_output()) " (obrázek \\ref{fig:srovnani-modelu-a-dat})"`
+odhaduje očekávaný roční počet zjištěných trestných činů zanedbání povinné
+výživy podle průměrného počtu evidovaných uchazečů o práci \(X\).
 
+\[
+\widehat{Y} = \exp\left(`r fmtNumM(nbCoef["(Intercept)"], 7)` +
+    `r fmtNumM(nbCoef["pocEvid"], 7)` \cdot X\right).
+\]
 
-```{r srovnani-modelu-a-dat, echo=FALSE, message=FALSE, fig.keep="high", fig.cap="\\label{fig:srovnani-modelu-a-dat}Porovnání počtů zjištěných trestných činů zanedbání povinné výživy a predikce jejich počtů podle modelů.", dpi=300}
+Pro \(X = 0\) vychází odhad `r fmtNum(exp(nbCoef["(Intercept)"]))` činů
+za rok s intervalem spolehlivosti
+\(CI_{`r fmtNumM(zpv.level)`}=(`r fmtNumM(nbInterceptCI[1])`; `r fmtNumM(nbInterceptCI[2])`)\).
+Jde o extrapolaci, protože nejnižší pozorovaná hodnota \(X\) byla
+`r fmtNum(min(DF.complete$pocEvid))`.
 
-DF.plot <- melt(DF.ext, measure.vars = c("zjistenych"
-                                         #, "zjistenychGLM.predict"
-                                         #, "zjistenychGLM.0.predict"
-                                         , "zjistenychGLM.0c.predict"
-                                         #, "zjistenychGLM.1.predict"
-                                         #, "zjistenychGLM.2.predict"
-                                         #, "zjistenychGLM.3.predict"
-                                         #, "zjistenychGLM.4.predict"
-                                         #, "zjistenychGLM.5.predict"
-                                         , "zjistenychGLM.5c.predict"
-                                         #, "zjistenychGLM.6.predict"
-                                         #, "zjistenychGLM.7.predict"
-                                         #, "zjistenychGLM.8.predict"
-                                         , "zjistenychGLM.8b.predict"
-                                         #, "zjistenychGLM.10.predict"
-                                         #, "zjistenychGLM.11.predict"
-                                         #, "zjistenychGLM.12.predict"
-                                         #, "zjistenychGLM.13.predict"
-                                         #, "zjistenychGLM.14.predict"
-                                         #, "zjistenychGLM.15.predict"
-                                         #, "zjistenychGLM.16.predict"
-                                         #, "zjistenychGLM.17.predict"
-                                         #, "zjistenychGLM.18.predict"
-                                         #, "zjistenychGLM.19.predict"
-                                         #, "zjistenychGLM.20.predict"
-                                         #, "zjistenychGLM.20b.predict"
-                                         #, "zjistenychGLM.21.predict"
-                                         #, "zjistenychGLM.22.predict"
-                                         #, "zjistenychGLM.23.predict"
-                                         #, "zjistenychGLM.24.predict"
-                                         #, "zjistenychGLM.25.predict"
-                                         #, "zjistenychGLM.26.predict"
-                                         #, "zjistenychGLM.27.predict"
-                                         , "zjistenychGLM.28.predict"
-                                         , "zjistenychGLM.29.predict"
-                                         , "zjistenychGLM.30.predict"
-                                         , "zjistenychGLM.31.predict"
-                                         ))
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenych"] <- "zjištěných";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.predict"] <- "GLM(počet\nevidovaných;\nnormální rozdělení)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.0.predict"] <- "GLM(počet\nevidovaných)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.0c.predict"] <- "GLM.NB(počet\nevidovaných)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.1.predict"] <- "GLM(počet\nevidovaných,\n§ 196)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.2.predict"] <- "GLM(počet\nevidovaných,\nISC 2015)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.3.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.4.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a, Poisson)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.5.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a,\nISC 2015)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.5b.predict"] <- "GLM(počet\nevidovaných,\nparagraf,\nISCdt 2015)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.5c.predict"] <- "GLM.NB(počet\nevidovaných,\nparagraf,\nISCdt 2015)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.6.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a, Inv.Gauss)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.7.predict"] <- "GLM(počet\nevidovaných, ISC 2015,\n...,rozvody)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.8.predict"] <- "GLM(nově hlášených,\nrozvody, § 196, § 196a)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.10.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.11.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a, rozvody(0,-1))";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.12.predict"] <- "GLM(počet\nevidovaných,\n§ 196, § 196a, rozvody(0,-1,-2))";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.13.predict"] <- "GLM(počet evidovaných,\n§ 196, bydlení,\nISC 2015, rozvody(-1,-2))";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.14.predict"] <- "GLM(počet evidovaných,\n§ 196, ISC 2015,\n rozvody(-1,-2))";
-#pocEvid + isc2015 + rozvody.lag.2 + p196 + p196a
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.15.predict"] <- "GLM(počet evidovaných,\n§ 196, § 196a, ISC 2015,\n rozvody(-2))";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.16.predict"] <- "GLM(...)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.27.predict"] <- "GAMLSS(počet\nevidovaných,\nparagraf,\nISCdt 2015)";
-levels(DF.plot$variable)[levels(DF.plot$variable) == "zjistenychGLM.28.predict"] <- "GLM.NB(počet\nevid.,\nISCdt 2015,\nnar(4,5))";
+```{r srovnani-modelu-a-dat, echo=FALSE, message=FALSE, fig.env='figure*', fig.keep="high", fig.height=6, fig.cap="Porovnání zjištěných počtů trestných činů s odhady jednotlivých modelů. Čísla v závorkách udávají zpoždění v letech.", dpi=300}
+
+# Výběr řad a jejich popisky udržujeme společně.
+plotLabels <- c(
+    zjistenych = "Zjištěné trestné činy",
+    # zjistenychGLM.predict = "GLM s normálním rozdělením, MPSV",
+    # zjistenychGLM.0.predict = "0 – MPSV",
+    zjistenychGLM.0c.predict = "0c – uchazeči (MPSV)",
+    # zjistenychGLM.1.predict = "1 – MPSV, § 196",
+    # zjistenychGLM.2.predict = "2 – MPSV, ISC",
+    # zjistenychGLM.2b.predict = "2b – MPSV, ISC bez trendu",
+    # zjistenychGLM.3.predict = "3 – MPSV, paragraf",
+    # zjistenychGLM.4.predict = "4 – MPSV, paragraf (Poisson)",
+    # zjistenychGLM.5.predict = "5 – MPSV, paragraf, ISC",
+    # zjistenychGLM.5b.predict = "5b – MPSV, paragraf, ISC bez trendu",
+    zjistenychGLM.5c.predict = "5c – MPSV, paragraf, ISC bez trendu",
+    # zjistenychGLM.6.predict = "6 – MPSV, paragraf (inverzní Gaussovo rozdělení)",
+    # zjistenychGLM.7.predict = "7 – MPSV, ISC, paragraf, rozvody",
+    # zjistenychGLM.7b.predict = "7b – MPSV, ISC bez trendu, paragraf, rozvody",
+    # zjistenychGLM.8.predict = "8 – evidovaní uchazeči (MPSV), rozvody, paragraf",
+    zjistenychGLM.8b.predict = "8b – nezaměstnaní (ČSÚ),\nrozvody, paragraf",
+    # zjistenychGLM.9.predict = "9 – MPSV, rozvody, paragraf",
+    # zjistenychGLM.10.predict = "10 – MPSV, paragraf (gama)",
+    # zjistenychGLM.11.predict = "11 – MPSV, paragraf, rozvody (0, 1)",
+    # zjistenychGLM.12.predict = "12 – MPSV, paragraf, rozvody (0, 1, 2)",
+    # zjistenychGLM.14.predict = "14 – MPSV, paragraf, ISC, rozvody (0, 1, 2) a interakce",
+    # zjistenychGLM.15.predict = "15 – MPSV, paragraf, ISC, rozvody (2)",
+    # zjistenychGLM.15b.predict = "15b – MPSV, paragraf, ISC bez trendu, rozvody (2)",
+    # zjistenychGLM.27.predict = "27 – MPSV, paragraf, ISC bez trendu (GAMLSS)",
+    zjistenychGLM.28.predict = "28 – MPSV, ISC bez trendu,\nnarození (4, 5)",
+    zjistenychGLM.29.predict = "29 – MPSV, paragraf, ISC bez trendu,\nnarození (4, 5)",
+    zjistenychGLM.30.predict = "30 – MPSV, paragraf, změna ISC,\nnarození a interakce",
+    zjistenychGLM.31.predict = "31 – MPSV, paragraf, změna ISC,\nnarození (0, 3), rozvody (1)"
+)
+DF.plot <- melt(DF.ext, id.vars = "rok", measure.vars = names(plotLabels))
+DF.plot$variable <- factor(DF.plot$variable, levels = names(plotLabels), labels = plotLabels)
 
 ggplot(DF.plot, aes(x=factor(rok), value, color=variable)) +
-    geom_point(position = position_dodge(width=0.333), na.rm = TRUE) +
-    labs(color = "",
+    geom_point(position = position_dodge(width=0.333)) +
+    guides(color = guide_legend(ncol = 2)) +
+    labs(color = NULL,
          x = "rok",
          y = "zjištěných trestných činů zanedbání povinné výživy") +
     theme(legend.position="top", axis.text.x = element_text(angle = 45, hjust = 1))
@@ -728,11 +736,11 @@ ggplot(DF.plot, aes(x=factor(rok), value, color=variable)) +
 
 ## Závěr
 
-Korelace nutně neznamená příčinu-důsledek, ale korelační koeficient \(`r fmtNumM(Corr)`\) mezi zjištěnými trestnými činy zanedbání povinné výživy a počty registrovaných nezaměstnaných je poměrně vysoký.
-Z generalizovaného lineárního modelu vyplývá,
-že `r fmtNum(exp(zjistenychGLM.0c.CI["(Intercept)",]["0.5 %"]))`
-až `r fmtNum(exp(zjistenychGLM.0c.CI["(Intercept)",]["99.5 %"]))`
-neplatičů neplatí z jiných důvodů než kvůli nezaměstnanosti.
+Korelace mezi ročním počtem zjištěných trestných činů zanedbání povinné
+výživy a průměrným počtem evidovaných uchazečů o práci je poměrně vysoká
+(\(r = `r fmtNumM(Corr)`\)). Sama o sobě však neprokazuje příčinnou souvislost.
+Z odhadu pro nulový počet uchazečů nelze určit, kolik lidí neplatí výživné
+z jiných důvodů než kvůli nezaměstnanosti.
 
 Tento vztah zanedbání povinné výživy a nezaměstnanosti jistě stojí za hlubší zkoumání. Pravděpodobnost, že nezaměstnanost způsobuje alespoň část výskytů neplacení výživného, se mi zdá velmi vysoká. Vzhledem k tomu se domnívám, že utažením šroubů à la TOP 09 nemůže dojít k významnému zlepšení placení výživného.
 
