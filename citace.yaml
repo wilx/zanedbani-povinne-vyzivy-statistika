@@ -10511,7 +10511,9 @@ references:
     given: Milada
   issued:
   - year: 2000
-  URL: http://www.ok.cz/iksp/docs/260.pdf
+  URL: https://www.iksp.cz/storage/169/260.pdf
+  accessed:
+    date-parts: [[2026, 12, 20]]
   ISBN: 80-86008-85-1
   type: report
 
@@ -20254,6 +20256,219 @@ references:
         - 21
   publisher: Český statistický úřad
   URL: https://vdb.czso.cz/vdbvo2/faces/cs/shortUrl?su=06909d92
+
+- id: PCRArchiv
+  title: Statistiky kriminality
+  type: webpage
+  author:
+  - literal: Policie České republiky
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://policie.gov.cz/statistiky-kriminality-odkaz
+
+# Pandoc by v adresách obou přehledů změnil tři spojovníky na pomlčku.
+- id: PCR2008-2015
+  title: Statistické přehledy kriminality za roky 2008–2015
+  type: webpage
+  author:
+  - literal: Policie České republiky
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://policie.gov.cz/statisticke-prehledy-kriminality-za-roky-2008\-\-\-2015
+
+- id: PCR2016-2025
+  title: Statistické přehledy kriminality za roky 2016–2025
+  type: webpage
+  author:
+  - literal: Policie České republiky
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://policie.gov.cz/statisticke-prehledy-kriminality-za-roky-2016\-\-\-2025
+
+- id: CSU-Kriminalita2023
+  title: Kriminalita v ČR a EU za období 2013–2023
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2024, 11, 25]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/kriminalita-v-cr-a-eu-20132023
+
+- id: CSU-Kriminalita2025
+  title: Kriminalita – data za rok 2025
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2026, 6, 23]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/kriminalita-2025
+
+- id: MPSV-Archiv
+  title: Statistická ročenka z oblasti práce a sociálních věcí – archiv
+  type: webpage
+  author:
+  - literal: Ministerstvo práce a sociálních věcí
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://mpsv.gov.cz/statisticka-rocenka-z-oblasti-prace-a-socialnich-veci-archiv
+
+- id: MPSV-Rocenka2025
+  title: Statistická ročenka z oblasti práce a sociálních věcí 2025
+  type: webpage
+  author:
+  - literal: Ministerstvo práce a sociálních věcí
+  issued:
+    date-parts: [[2026]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://mpsv.gov.cz/statisticka-rocenka-z-oblasti-prace-a-socialnich-veci-2025
+
+- id: MPSV-Ukazatele2013
+  title: Základní ukazatele z oblasti práce a sociálního zabezpečení v České republice 2013
+  type: webpage
+  author:
+  - literal: Ministerstvo práce a sociálních věcí
+  issued:
+    date-parts: [[2014]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://mpsv.gov.cz/cms/documents/3b2f9d64-f2b7-9156-f297-48fd10e42203/Zakladni_ukazatele_2013.pdf
+
+- id: CSU-Demografie2025
+  title: Česko od roku 1989 v číslech – aktualizace 27. 8. 2026
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2026, 8, 27]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/cesko-od-roku-1989-v-cislech-aktualizace-27-8-2026
+
+- id: CSU-VSPS2025
+  title: Trh práce v ČR – časové řady za období 1993–2025
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2026, 9, 1]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/trh-prace-v-cr-casove-rady-1993-2025
+
+- id: CSU-HMU2026
+  title: Hlavní makroekonomické ukazatele
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2026, 10, 1]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/docs/107508/02f289b4-22c6-2c82-1dfc-036fe11e31db/chmucr100126.xlsx?version=1.0
+
+- id: TrestniZakonik2009
+  title: Zákon č. 40/2009 Sb., trestní zákoník
+  type: webpage
+  author:
+  - literal: Česko
+  issued:
+    date-parts: [[2009, 1, 8]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://policie.gov.cz/soubor/trestni-zakonik.aspx
+
+- id: Novela2012
+  title: Zákon č. 390/2012 Sb., kterým se mění zákon č. 40/2009 Sb., trestní zákoník, ve znění pozdějších předpisů, a některé další zákony
+  type: webpage
+  author:
+  - literal: Česko
+  issued:
+    date-parts: [[2012, 9, 6]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://www.zakonyprolidi.cz/cs/2012-390
+
+- id: CSU-ISC2019
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2019
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2020, 1, 27]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2019
+
+- id: CSU-ISC2020
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2020
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2021, 1, 25]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2020
+
+- id: CSU-ISC2021
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2021
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2022, 1, 25]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2021
+
+- id: CSU-ISC2022
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2022
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2023, 1, 25]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2022
+
+- id: CSU-ISC2023
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2023
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2024, 1, 25]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2023
+
+- id: CSU-ISC2024
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2024
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2025, 1, 27]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2024
+
+- id: CSU-ISC2025
+  title: Indexy spotřebitelských cen (životních nákladů) – podrobné členění – rok 2025
+  type: webpage
+  author:
+  - literal: Český statistický úřad
+  issued:
+    date-parts: [[2026, 1, 26]]
+  accessed:
+    date-parts: [[2026, 12, 20]]
+  URL: https://csu.gov.cz/produkty/indexy-spotrebitelskych-cen-zivotnich-nakladu-podrobne-cleneni-rok-2025
 
 - id: HRCF2018
   title: 'A national epidemic: Fatal anti-transgender violence in America in 2018'

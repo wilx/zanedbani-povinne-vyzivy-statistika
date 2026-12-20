@@ -1,7 +1,7 @@
 ---
 title: "Zanedbání povinné výživy"
 author: "Václav Haisman"
-date: "květen 2017"
+date: "20. prosince 2026"
 output:
   pdf_document:
     fig_caption: yes
@@ -24,8 +24,9 @@ mainfont: TeX Gyre Schola
 csl: iso690-author-date-cs.csl
 bibliography: citace.yaml
 nocite: |
-  @PCRStats2007, @PCRStats2008, @PCRStats2009, @PCRStats2010, @PCRStats2011,
-  @PCRStats2012, @PCRStats2013, @PCRStats2014, @PCRStats2015, @CSU-ISC
+  @PCR2008-2015, @CSU-Kriminalita2023, @MPSV-Ukazatele2013,
+  @CSU-ISC, @CSU-ISC2019, @CSU-ISC2020, @CSU-ISC2021, @CSU-ISC2022,
+  @CSU-ISC2023, @CSU-ISC2024
 ---
 
 ```{r, echo=FALSE, message=FALSE}
@@ -43,25 +44,25 @@ if (knitr::is_latex_output()) {
 options("scipen"=100, "digits"=10)
 ```
 
-# Zanedbání povinné výživy v České Republice
+# Zanedbání povinné výživy v České republice v letech 1994–2025
 
-Zanedbání povinné výživy je téma několika stran v České Republice. TOP 09
-dává ústy Markéty Pekarové Adamové najevo, že chce přitáhnout šrouby
+V roce 2016 se zanedbáním povinné výživy zabývalo několik politických stran.
+TOP 09 ústy Markéty Pekarové Adamové dávala najevo, že chce přitáhnout šrouby
 zkrácením doby neplacení výživného, po které se stane neplacení trestným
-činem [@Kopecky2016]. ČSSD to bere z jiné strany a skrze ministryni práce a
-sociálních věci Michaelu Marksovou prosazuje vyplácení výživného zálohově a
-chce případně nezaplacené výživné na povinných vymáhat zpětně
+činem [@Kopecky2016]. ČSSD prostřednictvím ministryně práce a
+sociálních věcí Michaely Marksové prosazovala vyplácení výživného zálohově a
+chtěla případně nezaplacené výživné na povinných vymáhat zpětně
 [@Kopecky2016b].
 
 Z dílny ministra spravedlnosti za ANO 2011 Roberta Pelikána vzešla *Analýza
 aktuálních otázek výživného* [-@msp2017]. Tato zpráva jistě stojí za
 přečtení, neboť osvětluje problematiku a praxi okolo výživného nejen v Česku,
-ale dává k porovnání i příklady z praxe v okolních Evropských zemích. Jedno z
+ale dává k porovnání i příklady z praxe v okolních evropských zemích. Jedno z
 doporučení této zprávy je, že soudy by měly přistupovat k trestu odnětí
 svobody kvůli neplacení výživného jen po vyčerpání ostatních postihů
 povinného.
 
-Jako rozvedeného a povinného mě to toto téma také zajímá, i když doufám, že
+Jako rozvedeného a povinného mě toto téma také zajímá, i když doufám, že
 se do situace, kdy se mě tyto věci budou přímo dotýkat, nikdy nedostanu.
 
 Ihned, kdy se o tomto tématu začalo v roce 2016 diskutovat, mě napadlo,
@@ -70,32 +71,50 @@ trestný čin, jaký vliv má na počty neplatičů výživného
 nezaměstnanost. Nezdálo se mi, že by zkrácení této lhůty významně přispělo ke
 snížení výskytu neplacení výživného.
 
-Rozhodl jsem se porovnat údaje ze statistik Policie ČR o trestných činech a
-údaje týkající se hospodářského výkonu a nezaměstnanosti Česka. Zkoušel jsem
-porovnat zjištěné trestné činy zanedbání povinné výživy s HDP podle Českého
-Statistického Úřadu (ČSÚ), nezaměstnaností podle ČSÚ, nezaměstnaností podle
-Ministerstva práce a sociálních věcí (MPSV), průměrem počtu evidovaných
-uchazečů o práci (MPSV) a součtu nové hlášených uchazečů o práci (MPSV). Jako
-nejlépe korelujíc se ukázala být hodnota ročního průměru počtu evidovaných
-uchazečů o práci (MPSV).
+Počty trestných činů evidovaných Policií ČR jsem porovnal s vývojem HDP
+a nezaměstnanosti podle Českého statistického úřadu (ČSÚ) a Ministerstva
+práce a sociálních věcí (MPSV). Pro srovnání s původní analýzou se i zde
+zaměřuji na průměrný roční počet uchazečů o zaměstnání v evidenci úřadů práce.
 
-Dne 1. ledna 2010 nabyl účinnosti nový trestní zákoník a byl vyhlášen ve
-Sbírce zákonů pod číslem 40/2009 Sb. S ním přišla i změna paragrafu zločinu
-zanedbání povinné výživy z § 213 na § 196. Do § 196, oproti znění § 213,
-přibyl konkrétní časový limit čtyř měsíců, po kterých se neplacení výživného
-stává trestným činem. Novela z roku 8. 12. 2012 přidala také § 196a,
-který umožňuje zakázat povinnému řízení motorového vozidla a snížila trestní sazbu.
+Od 1. ledna 2010 upravuje zanedbání povinné výživy § 196 trestního zákoníku
+č. 40/2009 Sb. Dříve šlo o § 213 trestního zákona. Nový zákoník výslovně
+stanovil, že neplnění vyživovací povinnosti musí trvat déle než čtyři
+měsíce [@TrestniZakonik2009, § 196]. Novela účinná od 8. prosince 2012
+změnila trestní sazby a doplnila § 196a o možnosti omezit řízení motorových
+vozidel [@Novela2012]. Sloupec „paragraf“ v modelu označuje období právní úpravy.
+Označení „§ 196a“ používám od roku 2013, prvního celého roku po novele.
+Samotný trestný čin zůstal v § 196.
 
 Zdrojová data a Rmarkdown dokument generující tento dokument jsou dostupná v GitHub repozitáři <https://github.com/wilx/zanedbani-povinne-vyzivy-statistika>.
 
 ## Zdroje dat
 
-- statistiky trestných činů zanedbání povinné výživy:
-    - do roku 1999: @Maresova2000 [tabulka 2, *Vývoj počtu osob odsouzených podle § 213 tr.zák. v letech 1989 – 1999*]
-    - do roku 2015: @PCRStats2007
-    - rok 2016: @MapaKriminality
+**Trestné činy.** Za roky 1994–1999 vycházím ze sloupce „Evidováno tr. činů“
+v tabulce 2 [@Maresova2000]. Od roku 2000 používám celostátní policejní
+přehledy za leden až prosinec, řádek 772 takticko-statistické klasifikace
+(TSK) [@PCRArchiv]. Sloupci „Zjištěno“ ve starších výkazech odpovídá
+„Registrováno“ v novějších. „Objasněno celkem“ zahrnuje i případy zahájené
+v předchozích letech [@PCR2016-2025]. Počty za roky 2015–2025 uvádí
+také ČSÚ v tabulce 7.7, řádku „ČR, celkem“ [@CSU-Kriminalita2025].
+Značka NA v tabulkách znamená, že údaj chybí.
 
-- statistiky nezaměstnanosti podle MPSV: <https://portal.mpsv.cz/sz/stat/stro>
+**Evidence úřadů práce.** Z ročenek MPSV přebírám celostátní roční průměr
+počtu uchazečů (tabulka 3.1) a roční počet nově hlášených uchazečů
+(tabulka 3.3) [@MPSV-Archiv; @MPSV-Rocenka2025]. Procentní údaj vyjadřuje
+do roku 2012 míru registrované nezaměstnanosti a od roku 2013 podíl
+nezaměstnaných osob. Tyto ukazatele mají různé jmenovatele [@CSU-HMU2026].
+
+**Výběrové šetření pracovních sil.** Počet nezaměstnaných podle ČSÚ
+uvádím v tisících osob podle tabulky 301R. Pro roky 2011 a 2022 používám
+z obou zveřejněných hodnot tu podle dosavadního vážení. Od roku 2023
+platí nová metodika vážení [@CSU-VSPS2025].
+
+**Další údaje ČSÚ.** Počty rozvodů a živě narozených dětí pocházejí
+z tabulky 01.01 [@CSU-Demografie2025]. Údaje před rokem 1994 slouží
+k výpočtu zpožděných proměnných. U spotřebitelských cen používám roční
+průměr za domácnosti celkem se základem 2015 = 100 (tabulka 5, řádek
+„ÚHRN“) [@CSU-ISC2025]. Tempo růstu HDP je meziroční reálná změna
+v procentech podle vydání z 1. října 2026 [@CSU-HMU2026].
 
 
 ## Data
@@ -268,7 +287,8 @@ pdf.options(encoding = 'CP1250')
 
 set.seed(1001)
 BCorrTest <- bayes.cor.test(DF.complete$zjistenych, DF.complete$pocEvid, conf.level = zpv.level, method = "pearson")
-BCorrTestSummary <- summary(BCorrTest)
+# Některé verze BayesianFirstAid výsledky v summary() pouze vypisují.
+BCorrTestSummary <- BCorrTest$stats
 rhoStats <- BCorrTestSummary["rho", ]
 
 # plot.bayes_cor_test používá pevně 95% HDI bez ohledu na conf.level.
@@ -303,6 +323,7 @@ plotBayes(BCorrTest, BCorrTestSummary)
 ```{r, echo=FALSE}
 CorrTest <- cor.test(DF.complete$zjistenych, DF.complete$pocEvid, conf.level = zpv.level, method = "pearson")
 Corr <- CorrTest$estimate
+CorrDo2024 <- with(subset(DF.complete, rok <= 2024), cor(zjistenych, pocEvid))
 
 CorrTestS <- cor.test(DF.complete$zjistenych, DF.complete$pocEvid, conf.level = zpv.level, method = "spearman")
 CorrS <- CorrTestS$estimate
@@ -318,6 +339,12 @@ Odhad korelačního koeficientu Bayesovou metodou
 \(\widetilde{\rho}=`r fmtNumM(rhoStats["median"])`\),
 \({HDI}_{`r fmtNumM(rhoStats["HDI%"] / 100)`}=(`r fmtNumM(rhoStats["HDIlo"])`; `r fmtNumM(rhoStats["HDIup"])`)\).
 `r if (knitr::is_latex_output()) "Viz obrázky \\ref{fig:graf-norm-hodnot}, \\ref{fig:graf-korelace} a \\ref{fig:graf-korelace-bayes}."`
+
+V roce 2025 klesl počet registrovaných skutků z 5 562 na 3 698. Podle ČSÚ
+mohla postup orgánů činných v trestním řízení ovlivnit už v roce 2025
+chystaná částečná dekriminalizace účinná od 1. ledna 2026
+[@CSU-Kriminalita2025, kap. 1.7]. Pro srovnání, za období 1994–2024
+vychází Pearsonův korelační koeficient \(r = `r fmtNumM(CorrDo2024)`\).
 
 \FloatBarrier
 
